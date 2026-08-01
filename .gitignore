@@ -1,0 +1,30 @@
+# Rust
+/target/
+**/*.rs.bk
+*.orig
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Build artifacts
+*.o
+*.rlib
+*.so
+*.dylib
+*.dll
+*.exe
+
+# Cachy OS / pacman
+*.pkg.tar.zst
+
+# Secrets / credentials
+*.pem
+*.key
+*.env

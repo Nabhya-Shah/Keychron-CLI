@@ -1,0 +1,3 @@
+# Keychron K10 Pro
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3434", ATTRS{idProduct}=="02a1", MODE="0660", GROUP="input"
+SUBSYSTEM=="usb",    ATTRS{idVendor}=="3434", ATTRS{idProduct}=="02a1", MODE="0660", GROUP="input"

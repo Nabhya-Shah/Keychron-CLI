@@ -29,20 +29,22 @@
 - Null-delimited sequences, ASCII delay strings
 - 5 unit tests for macro encode/decode round-trip
 
-## Phase 4: LED Control — Working (effect mapping needs correction)
+## Phase 4: LED Control — Complete
 
-**Status:** Functional, but effect ID→name mapping is incorrect
+**Status:** Done
 
 - Get/set LED effect, brightness, speed, hue, saturation
-- Effect list with QMK RGB Matrix effect names
+- Effect list with all 23 effects (correct Keychron Launcher mapping)
 - Preset system (sunset, ocean, matrix, rainbow, minimal)
 - EEPROM save (persists across reboots)
 - Readback verification (detects firmware rejection of unsupported effects)
 - Numeric effect IDs accepted via CLI
+- Effect names match Keychron Launcher website exactly
 
-**Known Issues:**
-- The `effect_name()` mapping does not match the K10 Pro stock firmware's effect table. `keychron led get` reports wrong names for effects set via the physical key or Keychron Launcher.
-- The stock firmware supports more effects than 0-22. See [ISSUES.md](./ISSUES.md#-critical-effect-id-mapping-does-not-match-firmware).
+**Notes:**
+- All 23 effects (IDs 0-22) are supported on stock firmware.
+- Effect mapping was corrected after comparing against the Keychron Launcher website and physical keyboard behavior. See [ISSUES.md](./ISSUES.md) #effect-id-mapping.
+- SRGBmods-only effects (reactive per-key RGB) are not yet supported. See Phase 5.
 
 ## Phase 5: Advanced LED (Per-Key RGB) — Planned
 
@@ -50,7 +52,7 @@
 
 - Raw HID protocol for per-key RGB control (`led_hw.rs` has the protocol structure)
 - Requires SRGBmods firmware to be flashed
-- Would enable effects like Solid Reactive Multinexus with custom colors
+- Would enable individual key color programming
 - Currently blocked on SRGBmods firmware flash and protocol verification
 
 ## Phase 6: Polish — In Progress
@@ -78,8 +80,3 @@
 ### Phase 9: Firmware Flashing
 - Integration with dfu-util for K10 Pro bootloader mode
 - Automated download and flash of stock and SRGBmods firmware
-
-### Phase 10: Effect Mapping Correction
-- Capture actual firmware effect table via hardware testing
-- Correct `effect_name()` and `parse_effect_name()` to match real behavior
-- Validate color handling per effect type

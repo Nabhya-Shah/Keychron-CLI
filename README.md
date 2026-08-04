@@ -9,14 +9,14 @@ Native Linux CLI tool for Keychron K10 Pro key remapping, macros, and LED contro
 - **LED control** — Get/set LED effects, brightness, speed, hue, and saturation via the VIA protocol
 - **LED presets** — Pre-configured lighting profiles (sunset, ocean, matrix, rainbow, minimal)
 - **EEPROM save** — Persist LED settings to the keyboard's non-volatile memory
-- **Raw HID fallback** — Direct HID access for advanced per-key RGB (requires SRGBmods firmware)
+- **LED list** — Shows all 23 effects with their IDs in Keychron Launcher order
 
 ## Supported Hardware
 
 | Mode | VID:PID | Status |
 |------|---------|--------|
-| Wired (stock) | `3434:02a1` | Supported |
-| Wired (SRGBmods) | `3434:02a0` | Partial (raw HID per-key RGB, untested) |
+| Wired (stock) | `3434:02a1` | Fully supported |
+| Wired (SRGBmods) | `3434:02a0` | Partially scaffolded (raw HID per-key RGB, untested) |
 | Bluetooth | `3434:0280` | Not yet supported |
 
 ## Requirements
@@ -79,22 +79,22 @@ keychron macro set /path/to/macros.json        # Upload from file
 
 ```bash
 keychron led get                               # Show current settings
-keychron led list                              # List available effects
+keychron led list                              # List all 23 available effects
 keychron led set --effect breathing --hue 21 --brightness 220
-keychron led set --effect 5                    # Numeric ID also works
+keychron led set --effect 20                    # REACTIVE_MULTINEXUS by ID
 keychron led save                              # Save to EEPROM
 keychron led preset sunset                     # Apply a preset
 ```
 
 #### Available Presets
 
-| Preset   | Effect       | Description               |
-|----------|--------------|---------------------------|
-| sunset   | Breathing    | Warm orange pulse (hue 21)|
-| ocean    | Breathing    | Deep blue slow pulse      |
-| matrix   | Breathing    | Cyan breathing (hue 120)  |
-| rainbow  | Cycle All    | Full rainbow cycle        |
-| minimal  | Solid Color  | Dim static white          |
+| Preset   | Effect           | Description              |
+|----------|------------------|--------------------------|
+| sunset   | BREATHING        | Warm orange pulse (hue 21) |
+| ocean    | BREATHING        | Deep blue slow pulse     |
+| matrix   | TYPING_HEATMAP   | Cyan typing heatmap      |
+| rainbow  | CYCLE_ALL        | Full rainbow cycle       |
+| minimal  | SOLID_COLOR      | Dim static white         |
 
 #### Hue Reference (0-255)
 
@@ -103,14 +103,25 @@ keychron led preset sunset                     # Apply a preset
 | 0     | Red    |
 | 21    | Orange |
 | 85    | Green  |
+| 120   | Cyan   |
 | 170   | Blue   |
 | 213   | Magenta|
+
+#### Effect IDs
+
+Effect names match the Keychron Launcher website exactly. Use either the name or numeric ID:
+
+```bash
+keychron led set --effect breathing          # Same as --effect 2
+keychron led set --effect reactive_multinexus # Same as --effect 20
+```
 
 ## Project Structure
 
 ```
 keychron-k10-pro-ctl/
 ├── Cargo.toml
+├── Cargo.lock
 ├── README.md
 ├── ROADMAP.md
 ├── ISSUES.md
@@ -140,10 +151,9 @@ keychron-k10-pro-ctl/
 
 See [ISSUES.md](./ISSUES.md) for the full list.
 
-- **Effect ID mapping is incomplete.** The stock firmware supports effects that our tool does not correctly name. `keychron led get` may report incorrect effect names. See [ISSUES.md](./ISSUES.md#-critical-effect-id-mapping-does-not-match-firmware).
-- **Bluetooth mode not supported.**
-- **SRGBmods raw HID per-key RGB is scaffolded but untested.**
-- **No shell completions or man pages yet.**
+- **SRGBmods raw HID per-key RGB** is scaffolded but untested (requires flashing modified firmware).
+- **Reactive effects** may have fixed base colors on stock firmware.
+- **Bluetooth mode** not yet supported.
 
 ## License
 

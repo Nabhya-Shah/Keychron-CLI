@@ -17,16 +17,10 @@ pub fn get() -> Result<()> {
 }
 
 pub fn list() -> Result<()> {
-    println!("Available effects (K10 Pro stock firmware supports 0-22):");
+    println!("Available effects (23 total, IDs 0-22):");
     println!();
-    println!("Stock-supported effects:");
     for id in 0..=22u16 {
         println!("  {:>2}: {}", id, effect_name(id));
-    }
-    println!();
-    println!("Requires SRGBmods firmware (flash before using):");
-    for (id, name) in SRGBMODS_ONLY_EFFECTS {
-        println!("  {:>2}: {}", id, name);
     }
     Ok(())
 }
@@ -55,24 +49,9 @@ pub fn set(
     let effect_id = if let Some(id) = effect.parse::<u16>().ok() {
         id
     } else {
-        parse_effect_name(&effect).or_else(|| {
-            check_srgbmods_effect(&effect).map(|(id, _)| id)
-        }).ok_or_else(|| DeviceError::Protocol(format!(
-            "Unknown effect: '{effect}'. Use `keychron led list` to see available effects."
-        )))?
+        parse_effect_name(&effect)
+            .ok_or_else(|| DeviceError::Protocol(format!("Unknown effect: '{effect}'. Use `keychron led list` to see available effects.")))?
     };
-
-    if effect_id > 22 {
-        let srgb_name = check_srgbmods_effect(&effect)
-            .map(|(_, n)| n.to_string())
-            .unwrap_or_else(|| effect_name(effect_id).to_string());
-        return Err(DeviceError::Protocol(format!(
-            "Effect '{srgb_name}' (ID {effect_id}) is not supported by stock firmware.\n\
-             It requires SRGBmods modified firmware.\n\
-             Flash from: https://github.com/SRGBmods/QMK-Binaries/tree/main/QMK%2BVIA-Firmware/0.14.29-keychron\n\
-             After flashing, the keyboard will enumerate as PID 0x02A0."
-        )));
-    }
 
     let mut vals = protocol.read_lighting_values(&proto)
         .map_err(|e| DeviceError::Protocol(e.to_string()))?;
@@ -100,9 +79,10 @@ pub fn set(
     if readback.effect_id != effect_id {
         return Err(DeviceError::Protocol(format!(
             "Firmware rejected effect ID {} ({}). Current effect remains: {} ({}).\n\
-             Restart the keyboard and try again. If this persists, the firmware may need updating.",
+             Effect ID {} may not be supported by the current firmware.",
             effect_id, effect_name(effect_id),
-            readback.effect_id, effect_name(readback.effect_id)
+            readback.effect_id, effect_name(readback.effect_id),
+            effect_id
         )));
     }
 
@@ -174,8 +154,8 @@ const BUILTIN_PRESETS: &[Preset] = &[
     },
     Preset {
         name: "matrix",
-        description: "Cyan breathing (typing heatmap simulation)",
-        effect: "breathing",
+        description: "Typing heatmap (cyan)",
+        effect: "typing_heatmap",
         brightness: 200,
         speed: 100,
         hue: 120,
@@ -201,90 +181,31 @@ const BUILTIN_PRESETS: &[Preset] = &[
     },
 ];
 
-const SRGBMODS_ONLY_EFFECTS: &[(u16, &str)] = &[
-    (23, "Flower Blooming"),
-    (24, "Raindrops"),
-    (25, "Jellybean Raindrops"),
-    (26, "Hue Breathing"),
-    (27, "Hue Pendulum"),
-    (28, "Hue Wave"),
-    (29, "Pixel Fractal"),
-    (30, "Pixel Flow"),
-    (31, "Pixel Rain"),
-    (32, "Typing Heatmap"),
-    (33, "Digital Rain"),
-    (34, "Splash"),
-    (35, "Multisplash"),
-    (36, "Solid Splash"),
-    (37, "Solid Multisplash"),
-    (38, "Solid Reactive Simple"),
-    (39, "Solid Reactive"),
-    (40, "Solid Reactive Wide"),
-    (41, "Solid Reactive Multiwide"),
-    (42, "Solid Reactive Cross"),
-    (43, "Solid Reactive Multicross"),
-    (44, "Solid Reactive Nexus"),
-    (45, "Solid Reactive Multinexus"),
-    (46, "Starlight"),
-    (47, "Starlight Smooth"),
-    (48, "Starlight Dual Hue"),
-    (49, "Starlight Dual Sat"),
-    (50, "Riverflow"),
-];
-
 fn effect_name(id: u16) -> &'static str {
     match id {
-        0 => "Off",
-        1 => "Solid Color",
-        2 => "Alphas Mods",
-        3 => "Gradient Up Down",
-        4 => "Gradient Left Right",
-        5 => "Breathing",
-        6 => "Band Sat",
-        7 => "Band Val",
-        8 => "Band Pinwheel Sat",
-        9 => "Band Pinwheel Val",
-        10 => "Band Spiral Sat",
-        11 => "Band Spiral Val",
-        12 => "Cycle All",
-        13 => "Cycle Left Right",
-        14 => "Cycle Up Down",
-        15 => "Cycle Out In",
-        16 => "Cycle Out In Dual",
-        17 => "Rainbow Moving Chevron",
-        18 => "Cycle Pinwheel",
-        19 => "Cycle Spiral",
-        20 => "Dual Beacon",
-        21 => "Rainbow Beacon",
-        22 => "Rainbow Pinwheels",
-        23 => "Flower Blooming",
-        24 => "Raindrops",
-        25 => "Jellybean Raindrops",
-        26 => "Hue Breathing",
-        27 => "Hue Pendulum",
-        28 => "Hue Wave",
-        29 => "Pixel Fractal",
-        30 => "Pixel Flow",
-        31 => "Pixel Rain",
-        32 => "Typing Heatmap",
-        33 => "Digital Rain",
-        34 => "Splash",
-        35 => "Multisplash",
-        36 => "Solid Splash",
-        37 => "Solid Multisplash",
-        38 => "Solid Reactive Simple",
-        39 => "Solid Reactive",
-        40 => "Solid Reactive Wide",
-        41 => "Solid Reactive Multiwide",
-        42 => "Solid Reactive Cross",
-        43 => "Solid Reactive Multicross",
-        44 => "Solid Reactive Nexus",
-        45 => "Solid Reactive Multinexus",
-        46 => "Starlight",
-        47 => "Starlight Smooth",
-        48 => "Starlight Dual Hue",
-        49 => "Starlight Dual Sat",
-        50 => "Riverflow",
+        0  => "None",
+        1  => "SOLID_COLOR",
+        2  => "BREATHING",
+        3  => "BAND_SPIRAL_VAL",
+        4  => "CYCLE_ALL",
+        5  => "CYCLE_LEFT_RIGHT",
+        6  => "CYCLE_UP_DOWN",
+        7  => "RAINBOW_MOVING_CHEVRON",
+        8  => "CYCLE_OUT_IN",
+        9  => "CYCLE_OUT_IN_DUAL",
+        10 => "CYCLE_PINWHEEL",
+        11 => "CYCLE_SPIRAL",
+        12 => "DUAL_BEACON",
+        13 => "RAINBOW_BEACON",
+        14 => "JELLYBEAN_RAINDROPS",
+        15 => "PIXEL_RAIN",
+        16 => "TYPING_HEATMAP",
+        17 => "DIGITAL_RAIN",
+        18 => "REACTIVE_SIMPLE",
+        19 => "REACTIVE_MULTIWIDE",
+        20 => "REACTIVE_MULTINEXUS",
+        21 => "SPLASH",
+        22 => "SOLID_SPLASH",
         _ => "Unknown",
     }
 }
@@ -293,29 +214,29 @@ fn parse_effect_name(name: &str) -> Option<u16> {
     let lower = name.to_lowercase();
     let lower_underscore = lower.replace(' ', "_");
     let map = [
-        ("off", 0u16),
+        ("none", 0u16),
         ("solid_color", 1),
-        ("alphas_mods", 2),
-        ("gradient_up_down", 3),
-        ("gradient_left_right", 4),
-        ("breathing", 5),
-        ("band_sat", 6),
-        ("band_val", 7),
-        ("band_pinwheel_sat", 8),
-        ("band_pinwheel_val", 9),
-        ("band_spiral_sat", 10),
-        ("band_spiral_val", 11),
-        ("cycle_all", 12),
-        ("cycle_left_right", 13),
-        ("cycle_up_down", 14),
-        ("cycle_out_in", 15),
-        ("cycle_out_in_dual", 16),
-        ("rainbow_moving_chevron", 17),
-        ("cycle_pinwheel", 18),
-        ("cycle_spiral", 19),
-        ("dual_beacon", 20),
-        ("rainbow_beacon", 21),
-        ("rainbow_pinwheels", 22),
+        ("breathing", 2),
+        ("band_spiral_val", 3),
+        ("cycle_all", 4),
+        ("cycle_left_right", 5),
+        ("cycle_up_down", 6),
+        ("rainbow_moving_chevron", 7),
+        ("cycle_out_in", 8),
+        ("cycle_out_in_dual", 9),
+        ("cycle_pinwheel", 10),
+        ("cycle_spiral", 11),
+        ("dual_beacon", 12),
+        ("rainbow_beacon", 13),
+        ("jellybean_raindrops", 14),
+        ("pixel_rain", 15),
+        ("typing_heatmap", 16),
+        ("digital_rain", 17),
+        ("reactive_simple", 18),
+        ("reactive_multiwide", 19),
+        ("reactive_multinexus", 20),
+        ("splash", 21),
+        ("solid_splash", 22),
     ];
     for (k, v) in map {
         if lower == k || lower_underscore == k {
@@ -323,17 +244,4 @@ fn parse_effect_name(name: &str) -> Option<u16> {
         }
     }
     find_preset(name).and_then(|p| parse_effect_name(p.effect))
-}
-
-fn check_srgbmods_effect(name: &str) -> Option<(u16, &'static str)> {
-    let lower = name.to_lowercase();
-    let lower_underscore = lower.replace(' ', "_");
-    for (id, n) in SRGBMODS_ONLY_EFFECTS {
-        let n_lower = n.to_lowercase();
-        let n_lower_us = n_lower.replace(' ', "_");
-        if lower == n_lower || lower_underscore == n_lower_us {
-            return Some((*id, n));
-        }
-    }
-    None
 }

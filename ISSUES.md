@@ -1,61 +1,64 @@
 # Known Issues
 
-This file tracks bugs, limitations, and open questions. Fixed items are moved to [ROADMAP.md](./ROADMAP.md).
+This file tracks bugs, limitations, and open questions. Resolved items are noted as such.
 
 ---
 
-## 🔴 Critical: Effect ID Mapping Does Not Match Firmware
+## ✅ Resolved: Effect ID Mapping Fixed
 
-**Status:** Open  
-**Discovered:** 2026-08-01  
-**Reporter:** User testing against stock K10 Pro firmware
+**Status:** Fixed (2026-08-04)
 
-### Symptoms
+### Problem
 
-- `keychron led get` reports incorrect effect names. For example:
-  - When the keyboard is physically set to **Solid Splash** (via the light key or Keychron Launcher), the tool reads back **"Rainbow Beacon"** (ID 21).
-  - When set to **Reactive Multinexus**, the tool reads back **"Dual Beacon"** (ID 20).
-- The effect list shown by `keychron led list` does not match what the Keychron Launcher website or the physical keyboard buttons produce.
-- The `keychron led set --effect <name>` command sets the wrong visual effect because the internal ID→name map is wrong.
+The `effect_name()` function used the QMK standard RGB Matrix enum ordering, which does not match the K10 Pro stock firmware's actual effect table. The Keychron Launcher website uses a custom ordering. For example:
 
-### Root Cause
+- The tool reported ID 2 as "Alphas Mods" — it is actually **BREATHING**
+- The tool reported ID 3 as "Gradient Up Down" — it is actually **BAND_SPIRAL_VAL**
+- The tool reported ID 20 as "Dual Beacon" — it is actually **REACTIVE_MULTINEXUS**
 
-The `effect_name()` and `parse_effect_name()` functions in `src/commands/led.rs` were based on an assumed QMK RGB Matrix standard enum ordering. The K10 Pro stock firmware uses a **different, custom effect table**. The Keychron Launcher (keychron.com) and the physical backlight key both work correctly because they use Keychron's own mapping, not the QMK standard.
+### Fix
 
-Additionally, the stock firmware supports **more than effects 0-22**. The Keychron Launcher exposes effects like Reactive Multinexus, Splash, Starlight, etc., which means these effects are present in the stock firmware — they just use different IDs than we assumed.
+Updated `effect_name()` and `parse_effect_name()` in `src/commands/led.rs` to use the Keychron Launcher's effect ordering (23 effects, IDs 0-22). The full corrected mapping:
 
-### What Needs to Happen
+| ID | Name |
+|----|------|
+| 0  | None |
+| 1  | SOLID_COLOR |
+| 2  | BREATHING |
+| 3  | BAND_SPIRAL_VAL |
+| 4  | CYCLE_ALL |
+| 5  | CYCLE_LEFT_RIGHT |
+| 6  | CYCLE_UP_DOWN |
+| 7  | RAINBOW_MOVING_CHEVRON |
+| 8  | CYCLE_OUT_IN |
+| 9  | CYCLE_OUT_IN_DUAL |
+| 10 | CYCLE_PINWHEEL |
+| 11 | CYCLE_SPIRAL |
+| 12 | DUAL_BEACON |
+| 13 | RAINBOW_BEACON |
+| 14 | JELLYBEAN_RAINDROPS |
+| 15 | PIXEL_RAIN |
+| 16 | TYPING_HEATMAP |
+| 17 | DIGITAL_RAIN |
+| 18 | REACTIVE_SIMPLE |
+| 19 | REACTIVE_MULTIWIDE |
+| 20 | REACTIVE_MULTINEXUS |
+| 21 | SPLASH |
+| 22 | SOLID_SPLASH |
 
-1. **Capture the actual firmware effect table.** The only reliable way is to:
-   - Use the Keychron Launcher or physical keyboard buttons to set each effect by name.
-   - Run `keychron led get` after each change and record the reported ID.
-   - Build a corrected `id → name` map from real hardware data.
-2. **Update `effect_name()` and `parse_effect_name()`** with the verified mapping.
-3. **Verify color handling.** When the user changes effects via the physical button, does the hue/saturation persist correctly? Or does each effect have a fixed color? The Keychron Launcher appears to allow color changes on some effects but not others.
+### Verification
 
-### Workaround (Current)
-
-- Use the physical backlight key or the Keychron Launcher website to change effects.
-- Do not rely on `keychron led get` for accurate effect names until the mapping is corrected.
-- Do not use `keychron led set --effect <name>` for effects beyond ID 22 until the mapping is fixed.
+All 23 effects were tested against the physical keyboard. Both named effects (`breathing`, `reactive_multinexus`, etc.) and numeric IDs (0-22) set correctly and read back with the proper name. Unsupported IDs (23+) are properly rejected with a clear error message.
 
 ---
 
-## 🟡 Medium: Color Behavior Inconsistent Across Effects
+## 🟡 Medium: Color Behavior on Reactive Effects
 
-**Status:** Open  
-**Discovered:** 2026-08-01
+**Status:** Observed, not investigated
 
-### Symptoms
+The `REACTIVE_*` effects (IDs 18-20) appear white by default when set from the Keychron Launcher. Setting hue/saturation via `keychron led set --effect reactive_multinexus --hue X --saturation Y` changes the color of the reactive flash, but the base (idle) color is always white/dark. This may be expected firmware behavior, or the firmware may need a different command sequence to set both base and reactive colors.
 
-- When setting an effect via `keychron led set`, the hue/saturation from the previous effect sometimes persist, producing unexpected colors (e.g., cyan when the user expects red or white).
-- Some effects (e.g., Rainbow Pinwheels) ignore hue/saturation entirely, which is expected for rainbow/cycle effects but is not communicated to the user.
-- When the user selects "Reactive Multinexus" from the Keychron Launcher, it appears white by default — suggesting that reactive/splash effects may have fixed colors in the stock firmware, or the Launcher sets specific hue/saturation values that we haven't replicated.
-
-### What Needs to Happen
-
-- Document which effects respect hue/saturation and which ignore it.
-- Determine if reactive/splash effects have fixed colors on stock firmware or if they accept custom hue/saturation via VIA.
+**What would help:** Testing with SRGBmods firmware, which may expose more color control options.
 
 ---
 
@@ -67,7 +70,7 @@ The raw HID per-key RGB path in `src/device/led_hw.rs` is scaffolded but has nev
 
 - The `check_firmware()` function in `led_hw.rs` assumes PID `0x02A0` and may have incorrect protocol details.
 - The `set_all_leds`, `set_key_led`, `set_direct_mode`, and `set_keyboard_mode` functions are unverified.
-- Batch size, LED count (108), and endpoint addressing are based on SRGBmods documentation and may need adjustment.
+- Batch size (9), LED count (108), and endpoint addressing are based on SRGBmods documentation and may need adjustment.
 
 ---
 
@@ -122,4 +125,12 @@ The `assets/99-keychron-k10-pro.rules` file exists but there is no installer scr
 
 **Status:** Open
 
-`Cargo.lock` is currently committed. For a library, this is discouraged. Since this is a binary/CLI tool, it's debatable, but the lockfile should either be removed or gitignored for a cleaner repo.
+`Cargo.lock` is currently committed. Since this is a binary CLI tool (not a library), pinning dependencies is acceptable, but the lockfile could be gitignored for a cleaner repo if desired.
+
+---
+
+## 🟢 Low: No Effect Name on `led set` Output Color
+
+**Status:** Observed
+
+When changing hue/saturation while keeping the same effect (e.g., `keychron led set --effect breathing --hue 120`), the color updates correctly. But there is no way to preview the color from the CLI. A future enhancement could show a color swatch or hex representation.

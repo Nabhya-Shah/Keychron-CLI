@@ -1,4 +1,4 @@
-# Rust
+
 /target/
 **/*.rs.bk
 *.orig

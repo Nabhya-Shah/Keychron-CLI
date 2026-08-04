@@ -46,7 +46,7 @@ pub fn set(
     let proto = protocol.detect_lighting_protocol()
         .ok_or_else(|| DeviceError::Protocol("No lighting protocol detected".into()))?;
 
-    let effect_id = if let Some(id) = effect.parse::<u16>().ok() {
+    let effect_id = if let Ok(id) = effect.parse::<u16>() {
         id
     } else {
         parse_effect_name(&effect)
@@ -181,7 +181,7 @@ const BUILTIN_PRESETS: &[Preset] = &[
     },
 ];
 
-fn effect_name(id: u16) -> &'static str {
+pub fn effect_name(id: u16) -> &'static str {
     match id {
         0  => "None",
         1  => "SOLID_COLOR",

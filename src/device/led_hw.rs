@@ -56,13 +56,13 @@ pub fn check_firmware() -> Result<()> {
     if has_mod_fw {
         Ok(())
     } else {
-        Err(DeviceError::Protocol(format!(
+        Err(DeviceError::Protocol(
             "Per-key RGB requires modified QMK firmware (SRGBmods).\n\
              Current firmware uses PID 0x02A1 (stock).\n\
              Flash modified firmware from:\n\
              https://github.com/SRGBmods/QMK-Binaries/tree/main/QMK+VIA-Firmware/0.14.29-keychron\n\n\
-             After flashing, the keyboard will enumerate as PID 0x02A0."
-        )))
+             After flashing, the keyboard will enumerate as PID 0x02A0.".to_string()
+        ))
     }
 }
 

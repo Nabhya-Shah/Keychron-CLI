@@ -53,7 +53,7 @@ enum LedAction {
     Get,
     /// List all available LED effects
     List,
-    /// Set LED effect by name
+    /// Set LED effect by name or ID
     Set {
         #[arg(long)]
         effect: String,
@@ -70,6 +70,8 @@ enum LedAction {
     Save,
     /// Apply a named LED preset
     Preset { name: String },
+    /// Interactive TUI for LED control
+    Interactive,
 }
 
 fn main() {
@@ -95,6 +97,7 @@ fn main() {
             }
             LedAction::Save => keychron_k10_pro_ctl::commands::led::save(),
             LedAction::Preset { name } => keychron_k10_pro_ctl::commands::led::preset(name),
+            LedAction::Interactive => keychron_k10_pro_ctl::commands::interactive::run(),
         },
     };
 
